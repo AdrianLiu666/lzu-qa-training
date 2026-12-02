@@ -1,0 +1,179 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const root = path.resolve(__dirname, '../../05-离线网页');
+
+function course() {
+  const ctx = { window: {} };
+  vm.runInNewContext(fs.readFileSync(path.join(root, 'assets/content.js'), 'utf8'), ctx);
+  return JSON.parse(JSON.stringify(ctx.window.QA_COURSE));
+}
+
+test('V4.1 has five approved weeks with three sessions, sections, quizzes and labs', () => {
+  const data = course();
+  assert.equal(data.version, '4.1');
+  assert.equal(data.weeks.length, 5);
+
+  const expectedTitles = [
+    '基础培训与完整闭环',
+    '项目测试启动与独立记录',
+    '持续测试、缺陷验证与回归',
+    '项目测试、复测与回归实践',
+    '测试报告、质量判断与复盘',
+  ];
+
+  for (const [i, w] of data.weeks.entries()) {
+    assert.equal(w.number, i + 1);
+    assert.equal(w.title, expectedTitles[i]);
+    assert.ok(w.slides.length >= 17);
+    assert.equal(w.quiz.length, 8);
+    assert.equal(w.labs.length, 3);
+
+    for (const session of ['S1', 'S2', 'S3']) {
+      for (const type of ['学习要点', '操作示范', '实践任务', '掌握情况检查']) {
+        assert.ok(
+          w.slides.some((s) => s.session === session && s.type === type),
+          `${w.number} ${session} ${type}`
+        );
+      }
+    }
+
+    const ids = new Set(w.slides.map((s) => s.id));
+    assert.equal(ids.size, w.slides.length);
+    for (const s of w.slides) assert.ok(s.notes && s.title);
+    for (const q of w.quiz) {
+      assert.equal(q.options.length, 4);
+      assert.ok(q.answer >= 0 && q.answer < 4);
+      assert.ok(q.explanation);
+      assert.ok(ids.has(q.reference), `quiz reference not found: ${q.reference}`);
+    }
+    for (const lab of w.labs) {
+      assert.ok(w.slides.some((s) => s.lab === lab), `lab not attached to slide: ${lab}`);
+    }
+
+    assert.ok(fs.existsSync(path.join(root, `week${w.number}.html`)));
+    assert.ok(fs.existsSync(path.join(root, `week${w.number}-quiz.html`)));
+  }
+
+  const hardCoded = [
+    'caseDesign', 'bugFields', 'closureFlow',
+    'scopePlan', 'toolsFlow', 'executionStatus',
+    'realCaseReview', 'bugQuality', 'regressionChoice',
+    'qualityGrade', 'scoreReview', 'conceptCheck',
+  ];
+  assert.deepEqual([...new Set(data.weeks.flatMap((w) => w.labs))], hardCoded);
+  assert.deepEqual(data.weeks[3].labs, data.weeks[2].labs);
+  const withoutReference = ({reference, ...question}) => question;
+  assert.deepEqual(data.weeks[3].quiz.map(withoutReference), data.weeks[2].quiz.map(withoutReference));
+});
+
+test('V4.1 teaching content covers the agreed concepts, tools and project loop', () => {
+  const data = course();
+  const all = JSON.stringify(data);
+  for (const term of [
+    '正向测试', '反向测试', '前置条件', '严重等级', '回归测试',
+    '云效', '测试计划', 'traceId', 'requestId', '查看日志',
+    '有效 Bug', '边界', '测试报告', '复盘',
+  ]) {
+    assert.ok(all.includes(term), `missing term: ${term}`);
+  }
+
+  const tools = data.resources.find((r) => r.id === 'tools');
+  assert.ok(tools, 'tools resource missing');
+  for (const term of ['云效', '测试计划', 'traceId', 'requestId', '查看日志', '文档']) {
+    assert.ok(tools.html.includes(term), `tools resource missing: ${term}`);
+  }
+});
+
+test('all distributed content uses the approved five-dimension standard', () => {
+  const data = course();
+  const scoring = data.resources.find(r => r.id === 'scoring');
+  const outline = data.resources.find(r => r.id === 'outline');
+  assert.ok(scoring && outline);
+  for (const term of ['需求理解、测试计划与用例','测试执行与结果记录','Bug 提交与修复验证','质量意识','测试报告、结果说明与复盘','一次针对性提示','待补充']) {
+    assert.ok(scoring.html.includes(term), term);
+  }
+  const all = JSON.stringify(data) + fs.readFileSync(path.join(root, 'assets/app.js'),'utf8');
+  for (const obsolete of ['九维','七个维度','缺陷基线','原则性封顶','最高 59','B1 =','10.83','质量等级判断']) {
+    assert.ok(!all.includes(obsolete), `obsolete rule: ${obsolete}`);
+  }
+  const week1 = JSON.stringify(data.weeks[0].slides);
+  for (const term of ['测试计划','边界','查看日志','复测','测试日报','项目测试报告','复盘']) assert.ok(week1.includes(term), term);
+  const week2 = JSON.stringify(data.weeks[1].slides);
+  for (const term of ['开发同学A','开发同学B','分别','启动','云效']) assert.ok(week2.includes(term), term);
+  // The offline scoring snapshot must come from the approved source, not the legacy redirect.
+  assert.equal(scoring.file, '02-考核标准/测试考核评分标准.md');
+  assert.equal(outline.file, '02-考核标准/测试考核标准大纲.md');
+  for (const id of ['scheme', 'schedule', 'outline', 'scoring']) {
+    const content = data.resources.find(r => r.id === id).html;
+    assert.ok(content.includes('第2—5周'), `${id}: project testing period`);
+    assert.ok(!content.includes('第2—4周'), `${id}: obsolete period`);
+  }
+  assert.ok(outline.html.includes('第1周练习不计入总分'));
+  assert.ok(outline.html.includes('第2周：项目测试启动'));
+  assert.ok(outline.html.includes('第5周：收尾与考核'));
+});
+
+test('portable course links stay inside the package and resource anchors exist', () => {
+  const data = course();
+  const ids = new Set(data.resources.map((r) => r.id));
+  ids.add('sources');
+  const fragments = [
+    ...data.weeks.flatMap((w) => w.slides.map((s) => s.html)),
+    ...data.resources.map((r) => r.html),
+  ];
+  for (const html of fragments) {
+    for (const m of html.matchAll(/href="([^"]+)"/g)) {
+      const href = m[1];
+      if (/^https?:|^mailto:|^#/.test(href)) continue;
+      const [file, anchor] = href.split('#');
+      const target = path.resolve(root, decodeURIComponent(file));
+      assert.ok(target.startsWith(root + path.sep), href);
+      assert.ok(fs.existsSync(target), href);
+      if (file === 'resources.html' && anchor) assert.ok(ids.has(anchor), href);
+    }
+  }
+
+  const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
+  const total = data.weeks.reduce((n, w) => n + w.slides.length, 0);
+  assert.ok(readme.includes(`${total} 讲页`), 'README slide count is stale');
+  assert.ok(readme.includes(`${data.weeks.reduce((n, w) => n + w.quiz.length, 0)} 道自测题`));
+  assert.equal(data.resources.length, 12);
+  for (const link of ['index.html', 'resources.html', 'security-xss.html']) {
+    assert.ok(readme.includes(link), `README missing link: ${link}`);
+  }
+});
+
+test('offline HTML pages use local script/style resources only', () => {
+  for (const name of [
+    'index.html', 'resources.html', 'week1.html', 'week2.html',
+    'week3.html', 'week4.html', 'week1-quiz.html', 'week2-quiz.html',
+    'week3-quiz.html', 'week4-quiz.html', 'week5.html', 'week5-quiz.html',
+  ]) {
+    const s = fs.readFileSync(path.join(root, name), 'utf8');
+    assert.ok(s.includes('lang="zh-CN"'));
+    for (const m of s.matchAll(/(?:src|href)="([^"]+)"/g)) {
+      assert.ok(!/^https?:|^\/\//.test(m[1]), `${name}: ${m[1]}`);
+    }
+  }
+  const js = fs.readFileSync(path.join(root, 'assets/app.js'), 'utf8');
+  assert.ok(!/\bfetch\s*\(|XMLHttpRequest|WebSocket|eval\s*\(/.test(js));
+});
+
+test('cross-site scripting sandbox remains isolated from the real course data', () => {
+  const sandbox = fs.readFileSync(path.join(root, 'security-xss.html'), 'utf8');
+  assert.ok(sandbox.includes('sandbox="allow-scripts"'));
+  assert.ok(!sandbox.includes('allow-same-origin'));
+});
+
+test('visible lesson titles use full Week and Session labels', () => {
+  for (const w of course().weeks) {
+    assert.ok(!/\bW[0-5]\b/.test(w.title));
+    for (const slide of w.slides) {
+      if (slide.sessionTitle) assert.ok(/^Session [123]/.test(slide.sessionTitle));
+    }
+  }
+});

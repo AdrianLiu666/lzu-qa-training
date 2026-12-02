@@ -1,0 +1,10 @@
+.idea/
+.DS_Store
+node_modules/
+__pycache__/
+/测试培训与考核.zip
+
+# Local environment configuration
+.env
+.env.*
+!.env.example
