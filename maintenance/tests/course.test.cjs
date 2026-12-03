@@ -12,7 +12,7 @@ function course() {
   return JSON.parse(JSON.stringify(ctx.window.QA_COURSE));
 }
 
-test('V4.1 has five approved weeks with three sessions, sections, quizzes and labs', () => {
+test('V4.1 has five approved weeks with scheduled sessions, sections, quizzes and labs', () => {
   const data = course();
   assert.equal(data.version, '4.1');
   assert.equal(data.weeks.length, 5);
@@ -28,12 +28,21 @@ test('V4.1 has five approved weeks with three sessions, sections, quizzes and la
   for (const [i, w] of data.weeks.entries()) {
     assert.equal(w.number, i + 1);
     assert.equal(w.title, expectedTitles[i]);
-    assert.ok(w.slides.length >= 17);
+    const keys = w.slides.map(s => s.session + '/' + s.title);
+    assert.equal(new Set(keys).size, keys.length, 'duplicate title in the same course section');
+    assert.ok(w.slides.every(s => !s.title.includes(' · 续')));
+    if (w.number <= 2) {
+      const schedule = w.slides.filter(s => /排课安排|任务与评审安排/.test(s.title));
+      assert.equal(schedule.length, 1, 'schedule should remain a single page');
+      assert.equal(schedule[0].type, '课程安排');
+    }
     assert.equal(w.quiz.length, 8);
     assert.equal(w.labs.length, 3);
 
-    for (const session of ['S1', 'S2', 'S3']) {
-      for (const type of ['学习要点', '操作示范', '实践任务', '掌握情况检查']) {
+    const expectedSessions = w.number === 2 ? ['S1', 'S2'] : ['S1', 'S2', 'S3'];
+    assert.deepEqual(Array.from(w.sessions), expectedSessions);
+    for (const session of expectedSessions) {
+      for (const type of (w.number === 5 ? ['核验要点', '核验方法', '材料准备与核验要求'] : ['学习要点', '操作示范', '实践任务与检查'])) {
         assert.ok(
           w.slides.some((s) => s.session === session && s.type === type),
           `${w.number} ${session} ${type}`
@@ -66,7 +75,7 @@ test('V4.1 has five approved weeks with three sessions, sections, quizzes and la
   ];
   assert.deepEqual([...new Set(data.weeks.flatMap((w) => w.labs))], hardCoded);
   assert.deepEqual(data.weeks[3].labs, data.weeks[2].labs);
-  const withoutReference = ({reference, ...question}) => question;
+  const withoutReference = ({reference, session, ...question}) => question;
   assert.deepEqual(data.weeks[3].quiz.map(withoutReference), data.weeks[2].quiz.map(withoutReference));
 });
 
@@ -103,7 +112,15 @@ test('all distributed content uses the approved five-dimension standard', () => 
   const week1 = JSON.stringify(data.weeks[0].slides);
   for (const term of ['测试计划','边界','查看日志','复测','测试日报','项目测试报告','复盘']) assert.ok(week1.includes(term), term);
   const week2 = JSON.stringify(data.weeks[1].slides);
-  for (const term of ['全项目','手工编写','两名学员','评审','云效']) assert.ok(week2.includes(term), term);
+  assert.ok(week2.includes('16:30—18:30') && week2.includes('2小时以内') && week2.includes('上周答疑'));
+  assert.ok(!week2.includes('第一批') && !week2.includes('第二批'));
+  assert.equal(new Set(data.weeks.map(w => w.focus)).size, 5);
+  assert.ok(data.weeks.every(w => w.focus && !w.focus.includes('禁止使用AI')));
+  const timingQuestion = data.weeks[1].quiz.find(q => q.text === '什么时候开始真实项目测试？');
+  assert.equal(timingQuestion.options[timingQuestion.answer], '第3周按提测和环境条件开始');
+  assert.ok(!JSON.stringify(data).includes('第2—5周'));
+
+  for (const term of ['全项目','手工编写','四名学员','评审','云效']) assert.ok(week2.includes(term), term);
   // The offline scoring snapshot must come from the approved source, not the legacy redirect.
   assert.equal(scoring.file, '02-考核标准/测试考核评分标准.md');
   assert.equal(outline.file, '02-考核标准/测试考核标准大纲.md');

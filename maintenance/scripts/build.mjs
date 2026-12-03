@@ -8,13 +8,13 @@ const sourceRoot=path.resolve(root,'..');
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const resourceSpecs=[
  {id:'scheme',title:'五周实施方案',file:'01-培训安排/测试培训方案.md'},
- {id:'schedule',title:'15 场带教安排',file:'01-培训安排/测试每周带教安排.md'},
+ {id:'schedule',title:'每周带教安排',file:'01-培训安排/测试每周带教安排.md'},
  {id:'scoring',title:'测试考核评分标准',file:'02-考核标准/测试考核评分标准.md'},
  {id:'templates',title:'测试计划、用例、Bug与报告模板',file:'04-配套材料/计划用例与报告模板.md'},
  {id:'tools',title:'环境、云效与日志操作参考',file:'04-配套材料/云效日志与工具参考.md'},
  {id:'outline',title:'测试考核标准大纲',file:'02-考核标准/测试考核标准大纲.md'},
  {id:'login',title:'登录六维度与测试方法示例',file:'04-配套材料/选学-登录测试方法示例.md'},
- {id:'cases',title:'十五场演示与练习卡',file:'04-配套材料/十五场演示与练习卡.md'},
+ {id:'cases',title:'逐周演示与练习卡',file:'04-配套材料/逐周演示与练习卡.md'},
  {id:'pr',title:'测试提测、执行与复测闭环',file:'04-配套材料/测试流程与模拟案例.md'},
  {id:'mentor',title:'讲师准备与考核执行',file:'04-配套材料/讲师准备与考核执行.md'},
  {id:'terms',title:'术语与阅读说明',file:'04-配套材料/术语与阅读说明.md'},
@@ -25,10 +25,10 @@ resourceTargets.set(path.resolve(sourceRoot,'01-培训安排/测试培训大纲.
 const externalLinkTargets=new Map([[path.resolve(sourceRoot,'README.md'),'resources.html']]);
 const weekLinkTargets=new Map([
  ['03-每周课件/第1周-基础培训与完整闭环.md','week1.html'],
- ['03-每周课件/第2周-项目测试启动与独立记录.md','week2.html'],
+ ['03-每周课件/第2周-全项目用例编写与评审.md','week2.html'],
  ['03-每周课件/第3周-持续测试、缺陷验证与回归.md','week3.html'],
  ['03-每周课件/第4周-项目测试、复测与回归实践.md','week4.html'],
- ['03-每周课件/第5周-测试报告、质量判断与复盘.md','week5.html'],
+ ['03-每周课件/第5周-项目成果核验与考核.md','week5.html'],
 ].map(([file,page])=>[path.resolve(sourceRoot,file),page]));
 const definition=JSON.parse(fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../course-definition.json'),'utf8'));
 const definitions=definition.weeks;
@@ -55,43 +55,45 @@ function rewriteLinks(rendered,baseDir){
 function html(markdown,baseDir=sourceRoot){
  return rewriteLinks(marked.parse(markdown,{gfm:true,breaks:false}),baseDir);
 }
-function chunks(markdown){
- const tokens=marked.lexer(markdown);let parts=[],current=[],size=0;
- const cost=t=>t.type==='space'?0:t.type==='code'?t.raw.length+40:t.type==='table'?t.raw.length+30:t.raw.length+16;
- for(const token of tokens){
-  const weight=cost(token);
-  if(size>0&&size+weight>340){parts.push(current.join(''));current=[];size=0;}
-  current.push(token.raw);size+=weight;
- }
- if(current.join('').trim())parts.push(current.join(''));
- return parts.length?parts:[''];
-}
+const labTitles = {
+ caseDesign:'正向、反向与边界场景', bugFields:'云效缺陷字段', closureFlow:'缺陷关闭条件',
+ scopePlan:'测试计划与准备', toolsFlow:'不同实现的独立验证', executionStatus:'执行状态判断',
+ realCaseReview:'用例覆盖与评审', bugQuality:'缺陷描述与严重等级', regressionChoice:'复测与回归范围',
+ qualityGrade:'测试结论与上线建议', scoreReview:'评分依据与补练', conceptCheck:'风险判断'
+};
 for(const w of definitions){
  const raw=fs.readFileSync(path.join(sourceRoot,w.file),'utf8');
  const sections=[...raw.matchAll(/^## (.+)\n([\s\S]*?)(?=^## |$(?![\s\S]))/gm)].map(m=>({title:m[1],body:m[2]}));
+ w.sessions=sections.filter(s=>/^Session \d+ /.test(s.title)).map(s=>'S'+s.title.match(/^Session (\d+)/)[1]);
  w.slides=[];
  function add(title,body,extra={}){
-  const slide={id:`w${w.number}-p${w.slides.length+1}`,title,html:html(body,path.dirname(path.resolve(sourceRoot,w.file))),notes:'请学员先说明判断依据；两人分别操作与核对，随后交换。根据学员的说明提供反馈，按配套模板记录。',session:'本周概览',type:'本周概览',...extra};
+  const slide={id:`w${w.number}-p${w.slides.length+1}`,title,html:html(body,path.dirname(path.resolve(sourceRoot,w.file))),notes:'围绕本页主题核对任务、依据和交付要求。',session:'本周概览',type:'本周概览',...extra};
   w.slides.push(slide);return slide;
  }
- add(w.title,`## ${w.subtitle}\n\n${w.dates}\n\n${w.ai}\n\n本周成果：${w.outcome}\n\n${w.number===1?"本周使用模拟材料与云效练习项目，不依赖开发提测或可运行业务版本。":"课堂示范采用模拟材料；实际测试以提测、环境和数据就绪为前提，复测还须确认修复部署。"}\n\n阅读说明：Week表示周，Session表示课次；其他术语见[术语说明](../04-配套材料/术语与阅读说明.md)。`,{cover:true,notes:'用当前周的实际任务开场，说明三场安排、完成条件和安全边界。'});
+ add(w.title,`${w.dates}\n\n${w.focus}\n\n本周成果：${w.outcome}`,{cover:true,notes:'介绍本周任务与成果，具体课程时间见排课安排。'});
  for(const section of sections){
-  if(/^Session [123]/.test(section.title)){
-   const session='S'+section.title.match(/^Session ([123])/)[1];
+  if(/^Session \d+ /.test(section.title)){
+   const session='S'+section.title.match(/^Session (\d+)/)[1];
    const subsections=[...section.body.matchAll(/^### (.+)\n([\s\S]*?)(?=^### |$(?![\s\S]))/gm)];
    const time=section.body.split('###')[0].trim();
    for(const sub of subsections){
-    const type=sub[1].trim(),parts=chunks(sub[2]);
-    for(const [i,part]of parts.entries()){
-     add(`${type}${parts.length>1?' · '+(i+1)+'/'+parts.length:''}`,part,{session,type,sessionTitle:section.title,time,notes:type==='掌握情况检查'?sub[2].replaceAll(/[*#]/g,''):`本场：${section.title}\n${time}\n先独立记录判断，再查看示范与证据。${type==='实践任务'?'每名学员独立完成本场任务；模拟记录须注明来源，实际业务操作须先具备环境、版本和数据条件。':'区分课堂案例与真实项目版本。'}`});
+    const sectionType=sub[1].trim();
+    if(['掌握情况检查','评价记录'].includes(sectionType))continue;
+    const checkTitle=sectionType==='实践任务'?'掌握情况检查':sectionType==='学员准备'?'评价记录':null;
+    const check=checkTitle?subsections.find(item=>item[1].trim()===checkTitle):null;
+    const type=check?(sectionType==='实践任务'?'实践任务与检查':'材料准备与核验要求'):sectionType;
+    const body=check?'### '+(sectionType==='实践任务'?'任务要求':'准备材料')+'\n\n'+sub[2].trim()+'\n\n### 检查要点\n\n'+check[2].trim():sub[2].trim();
+     add(type,body,{session,type,sessionTitle:section.title,time,notes:['掌握情况检查','评价记录'].includes(type)?sub[2].replaceAll(/[*#]/g,''):`本场：${section.title}\n${time}\n先独立记录判断，再查看示范与证据。${type==='实践任务'?'每名学员独立完成本场任务；模拟记录须注明来源，实际业务操作须先具备环境、版本和数据条件。':'区分课堂案例与真实项目版本。'}`});
+    if(type==='操作示范'||type==='核验方法') for(const [labIndex,lab] of w.labs.entries()) {
+     if((w.labSessions?.[labIndex] || 'S'+(labIndex+1))!==session)continue;
+     add((w.number===5?'考前复习 · ':'互动练习 · ')+labTitles[lab],'本页为固定课堂模型，不调用真实业务接口，不作为项目测试证据。请先记录判断，再完成操作并说明依据。',{session,type:'互动演示',sessionTitle:section.title,lab,notes:'请学员先记录判断，操作后说明与预期的差异。重置练习并调整一个条件后再次验证；所有结果均为课堂模拟。'});
     }
-    if(type==='操作示范')add('互动练习 · 判断与验证','本页为固定课堂模型，不调用真实业务接口，不作为项目测试证据。请先记录判断，再完成操作并说明依据。',{session,type:'互动演示',sessionTitle:section.title,lab:w.labs[Number(session[1])-1],notes:'请学员先记录判断，操作后说明与预期的差异。重置练习并调整一个条件后再次验证；所有结果均为课堂模拟。'});
    }
   }else{
-   for(const [i,part]of chunks(section.body).entries())add(section.title+(i?' · 续':''),part,{type:section.title.includes('准备')?'课前准备':'学习目标',notes:'根据本页确认范围和准备条件；条件不足时记录阻塞或未执行，不能填写虚构结果。'});
+   add(section.title,section.body,{type:/排课|安排/.test(section.title)?'课程安排':'课前准备',notes:'核对本页日期、授课安排与准备要求。'});
   }
  }
- const refs=Object.fromEntries(['S1','S2','S3'].map(s=>[s,w.slides.find(x=>x.session===s&&x.type==='学习要点')?.id]));
+ const refs=Object.fromEntries(w.sessions.map(s=>[s,w.slides.find(x=>x.session===s&&['学习要点','核验要点'].includes(x.type))?.id]));
  for(const q of w.quiz){if(!refs[q.session])throw new Error(`Week ${w.number} ${q.session} 缺少“学习要点”页`);q.reference=refs[q.session];}
  add('本周自测与学习回顾',`完成8道自测题，逐题阅读解析并复习对应课件。自测成绩仅用于复习，不作为最终评分依据。\n\n结合本周案例或实际任务说明一项判断及依据；导师调整一个条件后，重新判断并说明理由。`,{session:'本周自测',type:'自测',quizLink:true,notes:'学员先独立作答，提交后查看反馈。自测不替代实际操作，最终评分按应届生测试岗考核标准执行。'});
 }
