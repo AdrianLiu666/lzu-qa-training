@@ -19,10 +19,10 @@ test('V4.1 has five approved weeks with three sessions, sections, quizzes and la
 
   const expectedTitles = [
     '基础培训与完整闭环',
-    '项目测试启动与独立记录',
+    '全项目用例编写与评审',
     '持续测试、缺陷验证与回归',
     '项目测试、复测与回归实践',
-    '测试报告、质量判断与复盘',
+    '项目成果核验与考核',
   ];
 
   for (const [i, w] of data.weeks.entries()) {
@@ -103,18 +103,18 @@ test('all distributed content uses the approved five-dimension standard', () => 
   const week1 = JSON.stringify(data.weeks[0].slides);
   for (const term of ['测试计划','边界','查看日志','复测','测试日报','项目测试报告','复盘']) assert.ok(week1.includes(term), term);
   const week2 = JSON.stringify(data.weeks[1].slides);
-  for (const term of ['开发同学A','开发同学B','分别','启动','云效']) assert.ok(week2.includes(term), term);
+  for (const term of ['全项目','手工编写','两名学员','评审','云效']) assert.ok(week2.includes(term), term);
   // The offline scoring snapshot must come from the approved source, not the legacy redirect.
   assert.equal(scoring.file, '02-考核标准/测试考核评分标准.md');
   assert.equal(outline.file, '02-考核标准/测试考核标准大纲.md');
   for (const id of ['scheme', 'schedule', 'outline', 'scoring']) {
     const content = data.resources.find(r => r.id === id).html;
-    assert.ok(content.includes('第2—5周'), `${id}: project testing period`);
-    assert.ok(!content.includes('第2—4周'), `${id}: obsolete period`);
+    assert.ok(content.includes('第2—4周') || content.includes('第3—4周') || content.includes('第3周（12月21—27日）'), `${id}: project testing period`);
+    assert.ok(!content.includes('第2—5周'), `${id}: obsolete period`);
   }
   assert.ok(outline.html.includes('第1周练习不计入总分'));
-  assert.ok(outline.html.includes('第2周：项目测试启动'));
-  assert.ok(outline.html.includes('第5周：收尾与考核'));
+  assert.ok(outline.html.includes('全项目用例'));
+  assert.ok(outline.html.includes('个人现场核验'));
 });
 
 test('portable course links stay inside the package and resource anchors exist', () => {
