@@ -7,6 +7,7 @@ const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../../05-�
 const sourceRoot=path.resolve(root,'..');
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const resourceSpecs=[
+ {id:'mall-login-prd',title:'商城登录教学需求文档',file:'04-配套材料/商城登录教学需求文档.md'},
  {id:'scheme',title:'五周实施方案',file:'01-培训安排/测试培训方案.md'},
  {id:'schedule',title:'每周带教安排',file:'01-培训安排/测试每周带教安排.md'},
  {id:'scoring',title:'测试考核评分标准',file:'02-考核标准/测试考核评分标准.md'},
@@ -53,7 +54,12 @@ function rewriteLinks(rendered,baseDir){
  });
 }
 function html(markdown,baseDir=sourceRoot){
- return rewriteLinks(marked.parse(markdown,{gfm:true,breaks:false}),baseDir);
+ return rewriteLinks(marked.parse(markdown,{gfm:true,breaks:false}),baseDir).replace(/src="([^"]+)"/g,(whole,src)=>{
+  if(/^(?:https?:|data:)/.test(src))return whole;
+  const target=path.resolve(baseDir,decodeURIComponent(src));
+  if(!target.startsWith(root+path.sep)||!fs.existsSync(target))throw new Error('Missing local image: '+src);
+  return `src="${path.relative(root,target).split(path.sep).join('/')}"`;
+ });
 }
 const labTitles = {
  caseDesign:'正向、反向与边界场景', bugFields:'云效缺陷字段', closureFlow:'缺陷关闭条件',
@@ -68,11 +74,17 @@ for(const w of definitions){
  w.slides=[];
  function add(title,body,extra={}){
   const slide={id:`w${w.number}-p${w.slides.length+1}`,title,html:html(body,path.dirname(path.resolve(sourceRoot,w.file))),notes:'围绕本页主题核对任务、依据和交付要求。',session:'本周概览',type:'本周概览',...extra};
+  if(w.number===1&&['S1','S2','课程导读'].includes(extra.session))slide.html='<div class="case-example">'+slide.html+'</div>';
+  if(title.startsWith('测试计划：'))slide.html='<div class="plan-example">'+slide.html+'</div>';
   w.slides.push(slide);return slide;
  }
  add(w.title,`${w.dates}\n\n${w.focus}\n\n本周成果：${w.outcome}`,{cover:true,notes:'介绍本周任务与成果，具体课程时间见排课安排。'});
  for(const section of sections){
-  if(/^Session \d+ /.test(section.title)){
+  if(section.title.startsWith('课程导读 ')){
+   for(const sub of section.body.matchAll(/^### (.+)\n([\s\S]*?)(?=^### |$(?![\s\S]))/gm)){
+    add(sub[1].trim(),sub[2].trim(),{session:'课程导读',type:'课程导读',sessionTitle:section.title,time:section.body.split('###')[0].trim(),notes:'导读20分钟：岗位与工作3分钟、协作流程与重点10分钟、发展路线及学习要求7分钟。'});
+   }
+  }else if(/^Session \d+ /.test(section.title)){
    const session='S'+section.title.match(/^Session (\d+)/)[1];
    const subsections=[...section.body.matchAll(/^### (.+)\n([\s\S]*?)(?=^### |$(?![\s\S]))/gm)];
    const time=section.body.split('###')[0].trim();
@@ -84,7 +96,9 @@ for(const w of definitions){
     const type=check?(sectionType==='实践任务'?'实践任务与检查':'材料准备与核验要求'):sectionType;
     const body=check?'### '+(sectionType==='实践任务'?'任务要求':'准备材料')+'\n\n'+sub[2].trim()+'\n\n### 检查要点\n\n'+check[2].trim():sub[2].trim();
      add(type,body,{session,type,sessionTitle:section.title,time,notes:['掌握情况检查','评价记录'].includes(type)?sub[2].replaceAll(/[*#]/g,''):`本场：${section.title}\n${time}\n先独立记录判断，再查看示范与证据。${type==='实践任务'?'每名学员独立完成本场任务；模拟记录须注明来源，实际业务操作须先具备环境、版本和数据条件。':'区分课堂案例与真实项目版本。'}`});
-    if(type==='操作示范'||type==='核验方法') for(const [labIndex,lab] of w.labs.entries()) {
+    if(type==='操作示范'||type==='核验方法'||(w.number===1&&type==='修复验证：复测与回归记录')) for(const [labIndex,lab] of w.labs.entries()) {
+     if(w.number===1&&lab==='closureFlow'&&type!=='修复验证：复测与回归记录')continue;
+     if(w.number===1&&type==='修复验证：复测与回归记录'&&lab!=='closureFlow')continue;
      if((w.labSessions?.[labIndex] || 'S'+(labIndex+1))!==session)continue;
      add((w.number===5?'考前复习 · ':'互动练习 · ')+labTitles[lab],'本页为固定课堂模型，不调用真实业务接口，不作为项目测试证据。请先记录判断，再完成操作并说明依据。',{session,type:'互动演示',sessionTitle:section.title,lab,notes:'请学员先记录判断，操作后说明与预期的差异。重置练习并调整一个条件后再次验证；所有结果均为课堂模拟。'});
     }

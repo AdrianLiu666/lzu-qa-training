@@ -47,7 +47,7 @@ const weeks = ctx.window.QA_COURSE.weeks;
 
   await open('resources.html#tools');
   assert.ok(await page.locator('#tools').isVisible());
-  assert.equal(await page.locator('.resource-document').count(), 12);
+  assert.equal(await page.locator('.resource-document').count(), 13);
   assert.ok(await page.locator('#scoring').isVisible());
 
   let overflow = [];
@@ -128,7 +128,7 @@ const weeks = ctx.window.QA_COURSE.weeks;
   await l.locator('#bug-env').selectOption('qa-r1');
   await l.locator('#bug-steps').fill('库存5，买5件');
   await l.locator('#bug-evidence').check();
-  await l.locator('#bug-severity').selectOption('s2');
+  await l.locator('#bug-severity').selectOption('p1');
   assert.match(await run(l), /本页五项均已填写或勾选/);
 
   l = await lab(1, 'toolsFlow');
@@ -174,7 +174,7 @@ const weeks = ctx.window.QA_COURSE.weeks;
 
   l = await lab(practiceWeek, 'bugQuality');
   await l.locator('#quality-title').selectOption('best');
-  await l.locator('#quality-severity').selectOption('s2');
+  await l.locator('#quality-severity').selectOption('p1');
   await l.locator('#quality-evidence').check();
   await l.locator('#quality-note').fill('库存关键规则失效导致错误订单创建，证据关联版本和请求编号。');
   assert.match(await run(l), /标题、等级和证据方向合理/);

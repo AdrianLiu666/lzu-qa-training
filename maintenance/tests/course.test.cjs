@@ -39,7 +39,7 @@ test('V4.1 has five approved weeks with scheduled sessions, sections, quizzes an
     assert.equal(w.quiz.length, 8);
     assert.equal(w.labs.length, 3);
 
-    const expectedSessions = w.number === 2 ? ['S1', 'S2'] : ['S1', 'S2', 'S3'];
+    const expectedSessions = w.number <= 2 ? ['S1', 'S2'] : ['S1', 'S2', 'S3'];
     assert.deepEqual(Array.from(w.sessions), expectedSessions);
     for (const session of expectedSessions) {
       for (const type of (w.number === 5 ? ['核验要点', '核验方法', '材料准备与核验要求'] : ['学习要点', '操作示范', '实践任务与检查'])) {
@@ -158,7 +158,7 @@ test('portable course links stay inside the package and resource anchors exist',
   const total = data.weeks.reduce((n, w) => n + w.slides.length, 0);
   assert.ok(readme.includes(`${total} 讲页`), 'README slide count is stale');
   assert.ok(readme.includes(`${data.weeks.reduce((n, w) => n + w.quiz.length, 0)} 道自测题`));
-  assert.equal(data.resources.length, 12);
+  assert.equal(data.resources.length, 13);
   for (const link of ['index.html', 'resources.html', 'security-xss.html']) {
     assert.ok(readme.includes(link), `README missing link: ${link}`);
   }
@@ -190,7 +190,7 @@ test('visible lesson titles use full Week and Session labels', () => {
   for (const w of course().weeks) {
     assert.ok(!/\bW[0-5]\b/.test(w.title));
     for (const slide of w.slides) {
-      if (slide.sessionTitle) assert.ok(/^Session [123]/.test(slide.sessionTitle));
+      if (slide.sessionTitle) assert.ok(/^Session [123]/.test(slide.sessionTitle)||slide.session==='课程导读');
     }
   }
 });

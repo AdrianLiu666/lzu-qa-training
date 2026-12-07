@@ -17,3 +17,13 @@ body[data-page=index] #app,body[data-page=quiz] #app,body[data-page=resources] #
 
 /* Keep each lesson heading above its page links in the outline. */
 .outline-grid > .session-label{grid-column:1 / -1;margin-top:12px;padding-bottom:6px;border-bottom:1px solid var(--line);font-weight:650;overflow-wrap:anywhere}
+
+.slide .prose img{display:block;max-width:100%;height:auto;margin:16px auto;border:1px solid var(--line);border-radius:8px}
+.slide .prose img{max-height:42vh;object-fit:contain}
+
+.case-example{font-size:16px;line-height:1.6}.case-example p{margin-bottom:8px}.case-example li{margin:4px 0}.case-example ol{margin-top:6px;margin-bottom:12px}
+
+.resource-document .prose img{display:block;max-width:100%;height:auto;margin:16px auto}
+.case-example table td,.case-example table th{padding:7px 9px;line-height:1.55}
+
+.plan-example>p:first-child{color:var(--green);font-size:inherit;border-left:4px solid var(--green);padding-left:12px}.plan-example table th{font-weight:700}.plan-example table td:first-child{font-weight:600}.plan-example>p{margin-bottom:10px}
