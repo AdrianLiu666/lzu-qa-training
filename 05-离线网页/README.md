@@ -20,7 +20,7 @@
 
 测试用例须由学员本人手工编写，禁止借助AI工具生成、补写或改写；评审时须解释场景选择、前置条件、操作步骤及预期结果的依据。
 
-共 **122 讲页、15 次互动练习、40 道自测题**，其中第4周沿用3个互动练习，自测题对应完整交易、修复回归及报告复盘。自测仅用于复习，不计结业成绩。
+共 **122 讲页、15 次互动练习、40 道自测题**，第四周包含跨版本证据与报告更新练习。自测提交后可从解析返回相关讲页。自测仅用于复习，不计结业成绩。
 
 | 周次 | 内容 | 讲页 |
 |---|---|---:|
@@ -32,9 +32,11 @@
 
 ## 参考材料
 
+- [商城登录作业需求](resources.html#mall-login-prd) · [独立登录案例（选学）](resources.html#login)
+- [项目需求与版本核对](resources.html#project)（离线可读要点，访问研发草案原文需联网）
 - [考核大纲](resources.html#outline) · [五维评分标准](resources.html#scoring)
 - [计划、用例、Bug与报告模板](resources.html#templates)
-- [云效与日志](resources.html#tools) · [讲师准备](resources.html#mentor)
+- [云效、接口与日志](resources.html#tools) · [讲师准备与评分记录](resources.html#mentor)
 - [实施方案](resources.html#scheme) · [带教安排](resources.html#schedule)
 - [练习卡](resources.html#cases) · [流程与版本案例](resources.html#pr)
 - [跨站脚本隔离演示（选学）](security-xss.html)
@@ -43,4 +45,4 @@
 
 左右方向键翻页，O打开目录，N显示备注，T切换主题。输入框内不触发翻页快捷键。参考表格可横向滚动，支持打印。
 
-互动仅用于教学，结果不作为实际项目通过或Bug关闭证据。正式Bug在云效记录，不在课件输入真实凭证或个人信息。
+互动页面只核对预设选项或字段是否填写。文字说明和证据需由本人、同伴或导师核对。互动仅用于教学，结果不作为实际项目通过或Bug关闭证据。正式Bug在云效记录，不在课件输入真实凭证或个人信息。

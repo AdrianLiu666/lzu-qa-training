@@ -57,7 +57,10 @@ test('V4.1 has five approved weeks with scheduled sessions, sections, quizzes an
       assert.equal(q.options.length, 4);
       assert.ok(q.answer >= 0 && q.answer < 4);
       assert.ok(q.explanation);
-      assert.ok(ids.has(q.reference), `quiz reference not found: ${q.reference}`);
+      const target = w.slides.find(s => s.id === q.reference);
+      assert.ok(target, `quiz reference not found: ${q.reference}`);
+      assert.equal(target.session, q.session);
+      assert.equal(target.title, q.topic);
     }
     for (const lab of w.labs) {
       assert.ok(w.slides.some((s) => s.lab === lab), `lab not attached to slide: ${lab}`);
@@ -71,10 +74,18 @@ test('V4.1 has five approved weeks with scheduled sessions, sections, quizzes an
     'caseDesign', 'bugFields', 'closureFlow',
     'scopePlan', 'toolsFlow', 'executionStatus',
     'realCaseReview', 'bugQuality', 'regressionChoice',
-    'qualityGrade', 'scoreReview', 'conceptCheck',
+    'reportChange', 'qualityGrade', 'scoreReview', 'conceptCheck',
   ];
   assert.deepEqual([...new Set(data.weeks.flatMap((w) => w.labs))], hardCoded);
-  assert.deepEqual(data.weeks[3].labs, data.weeks[2].labs);
+  assert.ok(data.weeks[3].slides.some(s => s.lab === 'reportChange' && s.session === 'S3'));
+  assert.equal(data.weeks[0].quiz[2].topic, '测试计划：项目概况与测试范围');
+  assert.equal(data.weeks[0].quiz[4].topic, 'Bug严重等级');
+  const [closure, report] = data.weeks[0].quiz.slice(6);
+  assert.match(closure.options[closure.answer], /复测原条件并完成相关回归/);
+  assert.match(report.options[report.answer], /仅建议约定范围进入模拟验收/);
+  const answerKeys = data.weeks.map(w => w.quiz.map(q => q.answer).join(''));
+  assert.equal(new Set(answerKeys).size, 5, 'weeks should not reuse the same answer pattern');
+  assert.ok(answerKeys.every(key => new Set(key).size === 4 && key.slice(0,4) !== key.slice(4)));
   const thirdWeekQuestions = new Set(data.weeks[2].quiz.map(q => q.text));
   assert.ok(data.weeks[3].quiz.every(q => !thirdWeekQuestions.has(q.text)), 'Week 4 quiz should cover its own practice topics');
 });
@@ -137,6 +148,12 @@ test('all distributed content uses the approved five-dimension standard', () => 
 test('portable course links stay inside the package and resource anchors exist', () => {
   const data = course();
   const ids = new Set(data.resources.map((r) => r.id));
+  for (const r of data.resources) {
+    for (const [, id] of r.html.matchAll(/<a id="([^"]+)"/g)) {
+      assert.ok(!ids.has(id), 'duplicate anchor ' + id);
+      ids.add(id);
+    }
+  }
   ids.add('sources');
   const fragments = [
     ...data.weeks.flatMap((w) => w.slides.map((s) => s.html)),
@@ -158,7 +175,8 @@ test('portable course links stay inside the package and resource anchors exist',
   const total = data.weeks.reduce((n, w) => n + w.slides.length, 0);
   assert.ok(readme.includes(`${total} 讲页`), 'README slide count is stale');
   assert.ok(readme.includes(`${data.weeks.reduce((n, w) => n + w.quiz.length, 0)} 道自测题`));
-  assert.equal(data.resources.length, 14);
+  assert.equal(data.resources.length, 15);
+  assert.ok(ids.has('project'));
   for (const link of ['index.html', 'resources.html', 'security-xss.html']) {
     assert.ok(readme.includes(link), `README missing link: ${link}`);
   }
@@ -223,4 +241,43 @@ test('published course schedules match lesson names, times and instructors acros
       assert.ok(source.includes(`## ${slide.sessionTitle}`), `offline session title differs: ${slide.sessionTitle}`);
     }
   }
+});
+
+test('shared schedules, homework and practice cards follow their source lessons', () => {
+  require('node:child_process').execFileSync(process.execPath, [
+    path.resolve(__dirname, '../scripts/sync-materials.mjs'), '--check',
+  ]);
+  const {weeks, resources} = course();
+  const schedule = weeks[0].slides[1].html;
+  assert.equal((schedule.match(/<br\s*\/?>/g) || []).length, 2);
+  assert.match(schedule, /独立编写/);
+  assert.match(schedule, /报告中附一条复盘/);
+  assert.match(resources.find(r => r.id === 'mall-login-prd').html, /8—20位/);
+  assert.match(resources.find(r => r.id === 'login').title, /选学.*独立案例/);
+  for (const w of weeks) for (const s of w.slides) {
+    assert.doesNotMatch(s.notes, /<\/?(?:u|strong)\b|\*\*/, s.id);
+  }
+});
+
+test('mentor worksheet and calibration example match the published scoring items', () => {
+  const read = file => fs.readFileSync(path.resolve(root, '..', file), 'utf8');
+  const tables = (text, header) => text.split('\n\n')
+    .filter(block => block.startsWith('| 检查项 | ' + header + ' |'))
+    .flatMap(block => block.trim().split('\n').slice(2))
+    .map(row => row.split('|').slice(1,-1).map(cell => cell.trim()));
+  const standard = tables(read('02-考核标准/测试考核评分标准.md'), '分值');
+  const mentor = read('04-配套材料/讲师准备与考核执行.md');
+  const sheet = tables(mentor, '满分');
+  const example = tables(mentor, '样本事实和计算');
+  assert.equal(standard.length, 23);
+  assert.deepEqual(sheet.map(row => row.slice(0,2)), standard.map(row => row.slice(0,2)));
+  assert.deepEqual(example.map(row => row[0]), standard.map(row => row[0]));
+  const scores = example.map(([name, , value], i) => {
+    assert.ok(value && +value >= 0 && +value <= +standard[i][1], name);
+    return +value;
+  });
+  const totals = [0,6,11,16,20].map((start,i,starts) =>
+    scores.slice(start,starts[i+1]).reduce((a,b) => a+b,0));
+  assert.deepEqual(totals, [25,25,20,7.5,4]);
+  assert.equal(totals.reduce((a,b) => a+b,0), 81.5);
 });

@@ -61,7 +61,7 @@ body[data-page=index] #app,body[data-page=quiz] #app,body[data-page=resources] #
  .slide .session-title{font-size:14px}.deck-meta{font-size:12px;flex-wrap:wrap}
  .lab{font-size:18px}.field,.choice-row{font-size:17px}
  .slide .prose p:has(img.teaching-diagram){margin-bottom:18px}
- .schedule-example{overflow-x:auto}.schedule-example table{min-width:800px}
+
  .resource-document .prose td,.resource-document .prose th{font-size:15px}
 }
 /* Let enlarged lesson content extend the page instead of clipping it in a fixed-height card. */
@@ -141,3 +141,38 @@ html[data-theme=dark] .prose .teaching-warning{color:#ffb4ab}
 
 /* Keep short homework table labels together. */
 .homework-example table th:first-child,.homework-example table td:first-child{width:7em;min-width:7em}
+.lab-panel fieldset{min-width:0;margin:0 0 16px;padding:10px 14px;border:1px solid var(--line);border-radius:8px}
+.lab-panel legend{padding:0 5px}
+.lab-result{scroll-margin-bottom:80px}
+.notes{overflow-wrap:anywhere}
+
+/* Keep short course names intact. Below table width, show each slot with its own labels. */
+@media screen{
+ body[data-page=deck]:not(.reading) .slide{scroll-margin-top:100vh}
+ .schedule-example,.table-scroll:has(.course-schedule){container-type:inline-size}
+ .course-schedule td[data-label="课程"]{white-space:nowrap}
+ .course-schedule td[data-label="主要内容"]{text-wrap:pretty}
+ @container (min-width:841px) and (max-width:1100px){
+  .prose .course-schedule :is(th,td){padding-inline:7px}
+ }
+ @container (max-width:840px){
+  .prose table.course-schedule,.prose .table-scroll table.course-schedule,
+  .course-schedule tbody,.course-schedule tr{display:block;min-width:0;width:100%}
+  .course-schedule thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .course-schedule tr{padding:8px 0;border-bottom:1px solid var(--line)}
+  .prose table.course-schedule tbody td{
+   display:block;position:relative;padding:3px 6px 3px 5.5em;border:0;white-space:normal
+  }
+  .course-schedule td::before{content:attr(data-label);position:absolute;left:6px;color:var(--muted)}
+  .course-schedule td:first-child{background:var(--wash)}
+ }
+}
+
+/* Leave room for the toolbar and navigation on short laptop screens. */
+@media screen and (min-width:801px) and (max-height:880px){
+ .stage{padding-block:12px}
+ .deck-meta{margin-bottom:9px}
+ .slide{padding-block:16px}
+ .slide .prose>p:last-child{margin-bottom:0}
+ .progress-track,.deck-footer{margin-top:9px}
+}

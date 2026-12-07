@@ -28,8 +28,6 @@ const weeks = ctx.window.QA_COURSE.weeks;
   };
   const active = () => page.locator('.slide.active');
   async function lab(week, id) {
-    week = weeks.find(w => w.number === week && w.labs.includes(id))?.number
-      || weeks.find(w => w.labs.includes(id)).number;
     const s = weeks[week - 1].slides.find((x) => x.lab === id);
     assert.ok(s, `slide for lab ${id} missing`);
     await page.goto(pathToFileURL(path.join(root, `week${week}.html`)).href + '#' + s.id);
@@ -47,7 +45,7 @@ const weeks = ctx.window.QA_COURSE.weeks;
 
   await open('resources.html#tools');
   assert.ok(await page.locator('#tools').isVisible());
-  assert.equal(await page.locator('.resource-document').count(), 14);
+  assert.equal(await page.locator('.resource-document').count(), ctx.window.QA_COURSE.resources.length);
   assert.ok(await page.locator('#scoring').isVisible());
 
   let overflow = [];
@@ -105,6 +103,15 @@ const weeks = ctx.window.QA_COURSE.weeks;
     await page.locator('button[type="submit"]').click();
     assert.match(await page.locator('#quiz-summary').innerText(), /正确 8 \/ 8/);
     assert.equal(await page.locator('.feedback:visible').count(), 8);
+    for (const [i,q] of w.quiz.entries()) {
+      const feedback = page.locator('[data-feedback]').nth(i);
+      assert.equal(await feedback.locator('a').getAttribute('href'), `week${w.number}.html#${q.reference}`);
+      assert.ok((await feedback.innerText()).includes(q.topic));
+      assert.ok((await feedback.innerText()).includes(`参考 ${'ABCD'[q.answer]}`));
+    }
+    await page.locator(`input[name="q0"][value="${(w.quiz[0].answer + 1) % 4}"]`).check();
+    assert.equal(await page.locator('.feedback:visible, label.correct, label.incorrect').count(), 0);
+    assert.equal(await page.locator('#quiz-summary').innerText(), '');
     await page.locator('[data-action="quiz-reset"]').click();
     assert.equal(await page.locator('input:checked').count(), 0);
     assert.equal(await page.locator('.feedback:visible').count(), 0);
@@ -115,7 +122,7 @@ const weeks = ctx.window.QA_COURSE.weeks;
     assert.equal(await active().getAttribute('id'), w.quiz[0].reference);
   }
 
-  let l = await lab(1, 'conceptCheck');
+  let l = await lab(5, 'conceptCheck');
   await l.locator('#concept-direction').selectOption('risk');
   await l.locator('#concept-precondition').selectOption('ready');
   await l.locator('#concept-note').fill('先验证下单主流程和库存不足，风险影响交易和库存。');
@@ -131,33 +138,44 @@ const weeks = ctx.window.QA_COURSE.weeks;
   await l.locator('#bug-severity').selectOption('p1');
   assert.match(await run(l), /本页五项均已填写或勾选/);
 
-  l = await lab(1, 'toolsFlow');
+  l = await lab(2, 'toolsFlow');
   await l.locator('#tools-order').selectOption('right');
   await l.locator('#tools-note').fill('计划、用例、执行、Bug 和日志都关联同一版本与请求编号。');
   assert.match(await run(l), /独立记录正确/);
   await l.locator('#tools-order').selectOption('copy');
   assert.match(await run(l), /不能复制/);
 
-  l = await lab(2, 'caseDesign');
-  await l.locator('#case-pre').selectOption('stock5');
-  await l.locator('#case-step').selectOption('buy6');
-  await l.locator('#case-expected').selectOption('reject5');
-  assert.match(await run(l), /用例具备明确前置/);
+  l = await lab(1, 'caseDesign');
+  await l.locator('#case-short').selectOption('invalid');
+  await l.locator('#case-min').selectOption('verify');
+  await l.locator('#case-above').selectOption('verify');
+  await l.locator('#case-valid').selectOption('success');
+  assert.match(await run(l), /答对 4 \/ 4/);
+  await l.locator('#case-min').selectOption('success');
+  assert.match(await run(l), /答对 3 \/ 4/);
 
   l = await lab(2, 'executionStatus');
   await l.locator('#exec-scenario').selectOption('same');
   await l.locator('#exec-status').selectOption('fail');
   await l.locator('#exec-evidence').fill('响应 200 但订单列表无新增记录，记录请求时间与 traceId。');
-  assert.match(await run(l), /结果状态与证据一致/);
+  assert.match(await run(l), /所选状态符合题设/);
   assert.match(await l.locator('[data-lab-output]').innerText(), /所选状态：失败\n应记录状态：失败/);
 
-  l = await lab(2, 'closureFlow');
+  await l.locator('#exec-scenario').selectOption('pass');
+  await l.locator('#exec-status').selectOption('pass');
+  await l.locator('#exec-evidence').fill('未执行，无法提供证据');
+  assert.equal(await l.locator('[data-result]').textContent(), '');
+  const feedback = await run(l);
+  assert.match(feedback, /证据内容请与同伴或导师核对/);
+  assert.doesNotMatch(feedback, /结果状态与证据一致/);
+
+  l = await lab(1, 'closureFlow');
   await l.locator('#close-next').selectOption('retest');
   await l.locator('#close-regression').selectOption('related');
   await l.locator('#close-note').fill('确认修复版本后按原前置复测，再完成相关回归才关闭。');
   assert.match(await run(l), /闭环方向合理/);
 
-  l = await lab(3, 'scopePlan');
+  l = await lab(2, 'scopePlan');
   for (const v of ['version', 'env', 'scope', 'gate', 'data', 'tools', 'schedule', 'owner']) {
     await l.locator(`input[name="scope"][value="${v}"]`).check();
   }
@@ -167,29 +185,37 @@ const weeks = ctx.window.QA_COURSE.weeks;
   assert.match(await run(l), /取消以Bug数量/);
 
   for (const practiceWeek of [3, 4]) {
-  l = await lab(practiceWeek, 'realCaseReview');
-  await l.locator('#real-case-action').selectOption('complete');
-  await l.locator('#real-case-note').fill('候选用例缺少库存前置，也没有核对订单不创建和库存不变。');
-  assert.match(await run(l), /评审方向合理/);
+    l = await lab(practiceWeek, 'realCaseReview');
+    await l.locator('#real-case-action').selectOption('complete');
+    await l.locator('#real-case-note').fill('候选用例缺少库存前置，也没有核对订单不创建和库存不变。');
+    assert.match(await run(l), /评审方向合理/);
+  }
 
-  l = await lab(practiceWeek, 'bugQuality');
+  l = await lab(3, 'bugQuality');
   await l.locator('#quality-title').selectOption('best');
   await l.locator('#quality-severity').selectOption('p1');
   await l.locator('#quality-evidence').check();
   await l.locator('#quality-note').fill('库存关键规则失效导致错误订单创建，证据关联版本和请求编号。');
-  assert.match(await run(l), /标题、等级和证据方向合理/);
-  }
+  assert.match(await run(l), /标题和等级选项符合题设/);
 
   for (const practiceWeek of [3, 4]) {
-  l = await lab(practiceWeek, 'regressionChoice');
-  for (const v of ['original', 'normal', 'boundary', 'state']) {
-    await l.locator(`input[name="reg"][value="${v}"]`).check();
-  }
-  await l.locator('#reg-note').fill('先复测原问题，再覆盖正常、边界和状态数据。');
-  assert.match(await run(l), /原问题复测（买5件）和相关回归（买1件、6件）/);
+    l = await lab(practiceWeek, 'regressionChoice');
+    for (const v of ['original', 'normal', 'lower', 'boundary', 'state']) {
+      await l.locator(`input[name="reg"][value="${v}"]`).check();
+    }
+    await l.locator('#reg-note').fill('先复测原问题，再覆盖正常、边界和状态数据。');
+    assert.match(await run(l), /原问题复测（买5件）和相关回归（买1件、4件、6件）/);
   }
 
-  l = await lab(4, 'qualityGrade');
+  l = await lab(4, 'reportChange');
+  await l.locator('[value="scope"]').check();
+  await l.locator('[value="pending"]').check();
+  await l.locator('#report-note').fill('记录支付配置，补测正常与重复回调，按订单核对支付和库存。');
+  assert.match(await run(l), /两项选择符合题设/);
+  await l.locator('[value="copy"]').check();
+  assert.match(await run(l), /请重新核对证据范围和建议/);
+
+  l = await lab(5, 'qualityGrade');
   await l.locator('#grade-scenario').selectOption('split');
   await l.locator('#grade-choice').selectOption('split');
   await l.locator('#grade-note').fill('分别说明A、B、C的版本、证据和下一步。');
@@ -197,7 +223,7 @@ const weeks = ctx.window.QA_COURSE.weeks;
   await l.locator('#grade-choice').selectOption('all');
   assert.match(await run(l), /分别说明/);
 
-  l = await lab(4, 'scoreReview');
+  l = await lab(5, 'scoreReview');
   await l.locator('#score-result').selectOption('right');
   for (const v of ['scope', 'sample', 'source', 'evidence']) {
     await l.locator(`input[name="score"][value="${v}"]`).check();
@@ -230,6 +256,32 @@ const weeks = ctx.window.QA_COURSE.weeks;
   await page.locator('[data-action="close-outline"]').click();
   await page.locator('[data-action="next"]').click();
   assert.ok((await page.locator('#position').innerText()).startsWith('2 /'));
+  // Reproduce navigation from the bottom of a long page, including the modal and keyboard.
+  await page.setViewportSize({ width: 390, height: 720 });
+  const daily = weeks[0].slides.findIndex(s => s.title.startsWith('测试日报：'));
+  assert.ok(daily > 0);
+  await open('week1.html#' + weeks[0].slides[daily].id);
+  const bottom = () => page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  const visibleTitle = async (index) => {
+    assert.equal(await active().getAttribute('id'), weeks[0].slides[index].id);
+    const box = await active().locator(':scope > h2').boundingBox();
+    assert.ok(box.y >= 0 && box.y + box.height <= 720, JSON.stringify(box));
+  };
+  await bottom();
+  await page.locator('[data-action="next"]').click();
+  await visibleTitle(daily+1);
+  await bottom();
+  await page.keyboard.press('ArrowLeft');
+  await visibleTitle(daily);
+  await bottom();
+  await page.keyboard.press('o');
+  await page.locator(`dialog [data-goto="${daily+1}"]`).click();
+  await visibleTitle(daily+1);
+  await page.locator('[data-action="reading"]').click();
+  await page.keyboard.press('ArrowLeft');
+  await visibleTitle(daily);
+  await page.locator('[data-action="reading"]').click();
+  await visibleTitle(daily);
   await page.emulateMedia({ media: 'print' });
   assert.equal(await page.locator('.slide:visible').count(), weeks[0].slides.length);
 
