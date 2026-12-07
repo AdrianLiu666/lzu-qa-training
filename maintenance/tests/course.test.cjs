@@ -75,8 +75,8 @@ test('V4.1 has five approved weeks with scheduled sessions, sections, quizzes an
   ];
   assert.deepEqual([...new Set(data.weeks.flatMap((w) => w.labs))], hardCoded);
   assert.deepEqual(data.weeks[3].labs, data.weeks[2].labs);
-  const withoutReference = ({reference, session, ...question}) => question;
-  assert.deepEqual(data.weeks[3].quiz.map(withoutReference), data.weeks[2].quiz.map(withoutReference));
+  const thirdWeekQuestions = new Set(data.weeks[2].quiz.map(q => q.text));
+  assert.ok(data.weeks[3].quiz.every(q => !thirdWeekQuestions.has(q.text)), 'Week 4 quiz should cover its own practice topics');
 });
 
 test('V4.1 teaching content covers the agreed concepts, tools and project loop', () => {
@@ -129,7 +129,7 @@ test('all distributed content uses the approved five-dimension standard', () => 
     assert.ok(content.includes('第2—4周') || content.includes('第3—4周') || content.includes('第3周（12月21—27日）'), `${id}: project testing period`);
     assert.ok(!content.includes('第2—5周'), `${id}: obsolete period`);
   }
-  assert.ok(outline.html.includes('第1周练习不计入总分'));
+  assert.ok(outline.html.includes('第1周观察课堂参与、练习完成和反馈改进情况'));
   assert.ok(outline.html.includes('全项目用例'));
   assert.ok(outline.html.includes('个人现场核验'));
 });
@@ -158,7 +158,7 @@ test('portable course links stay inside the package and resource anchors exist',
   const total = data.weeks.reduce((n, w) => n + w.slides.length, 0);
   assert.ok(readme.includes(`${total} 讲页`), 'README slide count is stale');
   assert.ok(readme.includes(`${data.weeks.reduce((n, w) => n + w.quiz.length, 0)} 道自测题`));
-  assert.equal(data.resources.length, 13);
+  assert.equal(data.resources.length, 14);
   for (const link of ['index.html', 'resources.html', 'security-xss.html']) {
     assert.ok(readme.includes(link), `README missing link: ${link}`);
   }
@@ -191,6 +191,36 @@ test('visible lesson titles use full Week and Session labels', () => {
     assert.ok(!/\bW[0-5]\b/.test(w.title));
     for (const slide of w.slides) {
       if (slide.sessionTitle) assert.ok(/^Session [123]/.test(slide.sessionTitle)||slide.session==='课程导读');
+    }
+  }
+});
+
+test('published course schedules match lesson names, times and instructors across sources', () => {
+  const repo = path.resolve(root, '..');
+  const read = file => fs.readFileSync(path.join(repo, file), 'utf8');
+  const table = (text, header) => {
+    const start = text.indexOf(header);
+    assert.ok(start >= 0, `missing schedule table: ${header}`);
+    return text.slice(start).split(/\n\s*\n/)[0].trim();
+  };
+  const documents = ['README.md', '01-培训安排/测试培训方案.md', '01-培训安排/测试每周带教安排.md'];
+  const firstWeek = read('03-每周课件/第1周-基础培训与完整闭环.md');
+  const secondWeek = read('03-每周课件/第2周-全项目用例编写与评审.md');
+  for (const file of documents) {
+    const text = read(file);
+    assert.equal(table(text, '| 日期 | 时间 | 授课人 |'), table(firstWeek, '| 日期 | 时间 | 授课人 |'), `${file}: Week 1 schedule`);
+    assert.equal(table(text, '| 日期 | 时间 | 课程或任务 |'), table(secondWeek, '| 日期 | 时间 | 课程或任务 |'), `${file}: Week 2 schedule`);
+    for (const w of course().weeks.slice(2)) {
+      const source = read(w.file);
+      for (const m of source.matchAll(/^## Session ([123]) (.+)$/gm)) {
+        assert.ok(text.includes(`| 第${w.number}周 | Session ${m[1]}：${m[2]} | 待确认 | 待确认 |`), `${file}: Week ${w.number}, Session ${m[1]}`);
+      }
+    }
+  }
+  for (const w of course().weeks) {
+    const source = read('03-每周课件/' + path.basename(w.file));
+    for (const slide of w.slides.filter(s => /^S[123]$/.test(s.session))) {
+      assert.ok(source.includes(`## ${slide.sessionTitle}`), `offline session title differs: ${slide.sessionTitle}`);
     }
   }
 });

@@ -7,6 +7,7 @@ const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../../05-�
 const sourceRoot=path.resolve(root,'..');
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const resourceSpecs=[
+ {id:'diagrams',title:'测试入门教学图示',file:'04-配套材料/教学图示.md'},
  {id:'mall-login-prd',title:'商城登录教学需求文档',file:'04-配套材料/商城登录教学需求文档.md'},
  {id:'scheme',title:'五周实施方案',file:'01-培训安排/测试培训方案.md'},
  {id:'schedule',title:'每周带教安排',file:'01-培训安排/测试每周带教安排.md'},
@@ -58,8 +59,8 @@ function html(markdown,baseDir=sourceRoot){
   if(/^(?:https?:|data:)/.test(src))return whole;
   const target=path.resolve(baseDir,decodeURIComponent(src));
   if(!target.startsWith(root+path.sep)||!fs.existsSync(target))throw new Error('Missing local image: '+src);
-  return `src="${path.relative(root,target).split(path.sep).join('/')}"`;
- });
+  return `${target.includes(path.sep+'diagrams'+path.sep)?'class="teaching-diagram" ':''}src="${path.relative(root,target).split(path.sep).join('/')}"`;
+ }).replace(/(<img class="teaching-diagram" src="([^"]+)"[^>]*>)/g, '<a href="$2" target="_blank" rel="noopener" title="打开图示原图">$1</a>');
 }
 const labTitles = {
  caseDesign:'正向、反向与边界场景', bugFields:'云效缺陷字段', closureFlow:'缺陷关闭条件',
@@ -74,11 +75,20 @@ for(const w of definitions){
  w.slides=[];
  function add(title,body,extra={}){
   const slide={id:`w${w.number}-p${w.slides.length+1}`,title,html:html(body,path.dirname(path.resolve(sourceRoot,w.file))),notes:'围绕本页主题核对任务、依据和交付要求。',session:'本周概览',type:'本周概览',...extra};
-  if(w.number===1&&['S1','S2','课程导读'].includes(extra.session))slide.html='<div class="case-example">'+slide.html+'</div>';
+  if(/^S[123]$/.test(extra.session)||extra.session==='课程导读')slide.html='<div class="case-example">'+slide.html+'</div>';
+  if(body.includes('课后作业：商城登录测试用例设计'))slide.html='<div class="homework-example">'+slide.html+'</div>';
+  if(extra.type==='课程安排')slide.html='<div class="schedule-example">'+slide.html+'</div>';
   if(title.startsWith('测试计划：'))slide.html='<div class="plan-example">'+slide.html+'</div>';
   w.slides.push(slide);return slide;
  }
- add(w.title,`${w.dates}\n\n${w.focus}\n\n本周成果：${w.outcome}`,{cover:true,notes:'介绍本周任务与成果，具体课程时间见排课安排。'});
+ const dateRanges=['12.7–12.13','12.14–12.20','12.21–12.27','12.28–1.3','1.4–1.8'];
+ const overview = w.number===1
+  ? ['课程导读：介绍测试岗位与项目协作。','Session 1：基础概念、测试方法、用例设计及回归测试。','Session 2：云效Bug提交规范、测试计划、查看日志及文档填写。']
+  : sections.filter(s=>/^Session \d+ /.test(s.title)).map(s=>s.title.replace(/^(Session \d+) /,'$1：'));
+ const outcomeLines=w.number===1
+  ? ['手工用例、测试计划、云效Bug及日志与执行记录。','复测回归记录、测试日报、项目测试报告及复盘。','完整练习于课后完成。']
+  : [w.outcome];
+ add(w.title,`Week ${w.number}（${dateRanges[w.number-1]}）\n\n${overview.map(t=>'- '+t).join('\n')}\n\n本周成果\n\n${outcomeLines.map(t=>'- '+t).join('\n')}`,{cover:true,notes:'介绍本周任务与成果，具体课程时间见排课安排。'});
  for(const section of sections){
   if(section.title.startsWith('课程导读 ')){
    for(const sub of section.body.matchAll(/^### (.+)\n([\s\S]*?)(?=^### |$(?![\s\S]))/gm)){

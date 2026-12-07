@@ -27,3 +27,117 @@ body[data-page=index] #app,body[data-page=quiz] #app,body[data-page=resources] #
 .case-example table td,.case-example table th{padding:7px 9px;line-height:1.55}
 
 .plan-example>p:first-child{color:var(--green);font-size:inherit;border-left:4px solid var(--green);padding-left:12px}.plan-example table th{font-weight:700}.plan-example table td:first-child{font-weight:600}.plan-example>p{margin-bottom:10px}
+
+.slide .prose img.teaching-diagram{width:100%;max-height:400px;object-fit:contain;border:0;margin:8px auto}.resource-document img.teaching-diagram{width:100%;border:1px solid var(--line);border-radius:8px}@media(max-width:800px){.slide .prose img.teaching-diagram{min-width:720px;max-width:none;max-height:none}.slide .prose p:has(img.teaching-diagram){overflow-x:auto}}
+
+.schedule-example th:nth-child(-n+2),.schedule-example td:nth-child(-n+2){white-space:nowrap;word-break:normal;overflow-wrap:normal}
+
+/* Classroom readability: larger type and sentence-based wrapping. */
+@media screen {
+ .slide .prose,.case-example{font-size:22px;line-height:1.85}
+ .case-example{font-size:inherit;line-height:inherit}
+ .slide h1{font-size:44px}.slide h2{font-size:34px}.slide h3{font-size:25px;line-height:1.55}
+ .slide .prose p,.slide .prose li{max-width:44em;overflow-wrap:anywhere;word-break:normal}
+ .slide .prose p{margin-bottom:20px}.slide .prose li{margin:10px 0}
+ .slide .prose br{line-height:2}
+ .slide .prose table{font-size:20px;line-height:1.75}
+ .slide .prose td,.slide .prose th{padding:12px;line-height:1.75;overflow-wrap:anywhere;word-break:normal}
+ .slide .prose pre{font-size:18px;white-space:pre-wrap;overflow-wrap:anywhere}
+ .slide .prose pre code{white-space:pre-wrap}
+ .slide .session-title,.deck-meta{font-size:15px}.slide-header .eyebrow,.slide-header .tag{font-size:13px}
+ .sidebar .toc-button{font-size:14px;line-height:1.6;padding:8px 9px}.sidebar .session-label{font-size:13px;line-height:1.7}
+ .lab{font-size:19px}.lab-panel h3{font-size:21px}.field,.choice-row{font-size:18px;line-height:1.8}
+ .lab .simulation,.lab .help,.lab button{font-size:16px}.lab pre,.lab .output-code{font-size:16px}
+ .week-card p,.week-card p.week-focus{font-size:16px}.sessions a{font-size:14px}.week-card .tag{font-size:12px}
+ .resource-document>.prose{font-size:18px}.resource-document .prose table{font-size:16px}
+ .slide .prose img.teaching-diagram{max-height:none;min-width:1000px;width:100%;max-width:none}
+ .slide .prose img.teaching-diagram[src$="collaboration.svg"]{min-width:1300px}
+ .slide .prose p:has(img.teaching-diagram){max-width:100%;overflow-x:auto;padding-bottom:8px}
+}
+@media screen and (min-width:1700px){.slide .prose{font-size:25px}.slide .prose table{font-size:22px}.slide h2{font-size:38px}}
+@media screen and (max-width:800px){
+ .slide .prose{font-size:19px}.slide .prose table{font-size:17px}
+ .slide h1{font-size:34px}.slide h2{font-size:29px}.slide h3{font-size:23px}
+ .slide .session-title{font-size:14px}.deck-meta{font-size:12px;flex-wrap:wrap}
+ .lab{font-size:18px}.field,.choice-row{font-size:17px}
+ .slide .prose p:has(img.teaching-diagram){margin-bottom:18px}
+ .schedule-example{overflow-x:auto}.schedule-example table{min-width:800px}
+ .resource-document .prose td,.resource-document .prose th{font-size:15px}
+}
+/* Let enlarged lesson content extend the page instead of clipping it in a fixed-height card. */
+@media screen{
+ .slide{height:auto;min-height:calc(100vh - 218px);overflow:visible}
+ .reading .slide{min-height:0}
+ .slide .prose table{max-width:100%}
+}
+
+.schedule-example th:nth-child(3),.schedule-example td:nth-child(3){min-width:5em}
+/* A small, consistent emphasis hierarchy for selected teaching points. */
+.prose strong{font-weight:750}
+.prose .teaching-warning{color:#a52625;font-weight:750}
+.prose .teaching-action{text-decoration-line:underline;text-decoration-thickness:2px;text-underline-offset:.22em;text-decoration-color:var(--green)}
+html[data-theme=dark] .prose .teaching-warning{color:#ffb4ab}
+@media print{.prose .teaching-warning{color:#111;text-decoration:underline;text-decoration-style:double;text-underline-offset:.18em}}
+/* Navigation labels stay regular-weight, including the selected item. */
+.workspace-link,.workspace-link.current,.journey-links a,
+.sidebar .toc-button,.sidebar .toc-button.current,
+.outline-grid .toc-button,.outline-grid .toc-button.current,
+.nav-label,.sidebar .session-label,.outline-grid .session-label{font-weight:400}
+/* Slightly smaller classroom type; retain navigation and content hierarchy. */
+@media screen{
+ .slide .prose{font-size:20px}.slide .prose table{font-size:18px}
+ .slide h1{font-size:42px}.slide h2{font-size:32px}.slide h3{font-size:23px}
+ .lab{font-size:18px}.lab-panel h3{font-size:20px}.field,.choice-row{font-size:17px}
+}
+@media screen and (min-width:1700px){.slide .prose{font-size:23px}.slide .prose table{font-size:20px}.slide h2{font-size:36px}}
+@media screen and (max-width:800px){
+ .slide .prose{font-size:18px}.slide .prose table{font-size:16px}
+ .slide h1{font-size:32px}.slide h2{font-size:27px}.slide h3{font-size:21px}
+ .lab{font-size:17px}.field,.choice-row{font-size:16px}
+}
+/* One further size step down for lesson content. */
+@media screen{
+ .slide .prose{font-size:18px}.slide .prose table{font-size:16px}
+ .slide h1{font-size:40px}.slide h2{font-size:30px}.slide h3{font-size:21px}
+ .lab{font-size:17px}.lab-panel h3{font-size:19px}.field,.choice-row{font-size:16px}
+}
+@media screen and (min-width:1700px){.slide .prose{font-size:21px}.slide .prose table{font-size:18px}.slide h2{font-size:34px}}
+@media screen and (max-width:800px){
+ .slide .prose{font-size:17px}.slide .prose table{font-size:15px}
+ .slide h1{font-size:30px}.slide h2{font-size:25px}.slide h3{font-size:20px}
+ .lab{font-size:16px}.field,.choice-row{font-size:15px}
+}
+/* Cover the full document lane; the sticky directory scrolls within the viewport. */
+@media screen and (min-width:801px){
+ .classroom{position:relative}
+ .classroom::before{content:'';position:absolute;inset:0 auto 0 0;width:236px;background:var(--nav);pointer-events:none}
+ .sidebar{height:100vh;max-height:100vh;align-self:start;overscroll-behavior:contain}
+ .stage{position:relative}
+}
+@media screen and (min-width:801px) and (max-width:1000px){.classroom::before{width:190px}}
+
+/* Body copy uses the available slide width and wraps only when it reaches the edge. */
+.slide .prose p,.slide .prose li{max-width:none}
+/* Fit diagrams to the teaching area instead of forcing an enlarged canvas. */
+@media screen{
+ .slide .prose img.teaching-diagram,
+ .slide .prose img.teaching-diagram[src$="collaboration.svg"]{
+  min-width:0;max-width:100%;width:100%;height:auto;
+  max-height:clamp(260px,calc(100vh - 430px),420px);object-fit:contain;
+ }
+ .slide .prose p:has(img.teaching-diagram){overflow:visible;padding-bottom:0}
+ .slide:has(img.teaching-diagram) .prose p{margin-bottom:14px}
+ .slide:has(img.teaching-diagram) h2{margin-bottom:14px}
+}
+@media screen and (max-width:600px){
+ .slide .prose img.teaching-diagram,
+ .slide .prose img.teaching-diagram[src$="collaboration.svg"]{max-height:none}
+ .slide .prose table{table-layout:auto}
+}
+/* Restore the original compact classroom directory. */
+.sidebar .toc-button{font-size:11px;line-height:1.75;padding:6px 9px;font-weight:400}
+.sidebar .toc-button.current{font-weight:400}
+.sidebar .session-label{font-size:11px;line-height:1.75;letter-spacing:.08em;font-weight:400}
+
+/* Keep short homework table labels together. */
+.homework-example table th:first-child,.homework-example table td:first-child{width:7em;min-width:7em}

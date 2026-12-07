@@ -47,7 +47,7 @@ const weeks = ctx.window.QA_COURSE.weeks;
 
   await open('resources.html#tools');
   assert.ok(await page.locator('#tools').isVisible());
-  assert.equal(await page.locator('.resource-document').count(), 13);
+  assert.equal(await page.locator('.resource-document').count(), 14);
   assert.ok(await page.locator('#scoring').isVisible());
 
   let overflow = [];
