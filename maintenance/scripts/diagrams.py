@@ -67,10 +67,20 @@ row(D,['发现异常','核对版本、数据\n及操作条件','核对需求与�
 D.box('unclear',650,240,250,100,'规则不明确\n记录疑问并确认','risk');D.box('bug',930,240,230,100,'结果不符\n记录问题与影响');D.box('wrong',65,240,300,100,'条件错误\n修正后重新验证','muted')
 D.edge('n1','wrong');D.edge('n2','unclear');D.edge('n3','bug');D.box('normal',390,240,230,100,'结果符合约定\n本项未发现缺陷','good');D.edge('n3','normal',via=[(1180,115),(1180,390),(505,390)]);D.text(600,425,'明显的越权或数据损坏风险应及时反馈；不必先定位代码根因。',23);D.save('bug-decision')
 # 4: equivalence
-D=Diagram('账号输入的等价类划分')
-D.box('input',50,190,200,100,'账号输入');D.box('valid',350,60,250,100,'有效格式\ntestuser01','good');D.box('invalid',350,300,250,100,'无效输入');D.edge('input','valid');D.edge('input','invalid')
-for i,t in enumerate(['为空：不输入','长度不足：test1','首位数字：1testuser','非法字符：test@01','中间空格：test user01']):D.box(str(i),760,15+i*94,390,74,t);D.edge('invalid',str(i),via=[(680,350),(680,52+i*94)])
-D.text(330,475,'每组选择代表数据；其他条件尽量保持有效。',21);D.save('equivalence')
+D=Diagram('按账号各项规则划分等价类及选择代表',540,width=1400)
+D.text(700,32,'账号去除首尾空格后，检查必填、6—20位、字母开头及仅含字母数字。',22)
+D.box('input',25,220,180,90,'账号输入')
+D.box('valid',290,75,280,100,'有效等价类（账号格式）\ntestuser01','good')
+D.box('invalid',290,285,280,90,'无效等价类（账号格式）')
+D.edge('input','valid');D.edge('input','invalid')
+labels=['为空：不输入','不足6位：test1','超过20位：a12345678901234567890','首位数字：1testuser','其他非法字符（不含空格）：test@01','中间空格：test user01']
+for i,t in enumerate(labels):
+ y=55+i*66
+ D.box(str(i),730,y,640,52,t,font=22)
+ D.edge('invalid',str(i),via=[(650,330),(650,y+26)])
+D.text(700,475,'按各项规则选代表，右侧每例仅违反一项。多项违规条件可能重叠，另行组合检查。',22)
+D.text(700,513,'格式合法不代表登录成功，还需核对账号状态、账号是否存在及密码是否正确。',22)
+D.save('equivalence')
 # 5: boundary line
 D=Diagram('账号长度边界值',430)
 D.items.append('<rect x="270" y="95" width="650" height="180" rx="12" fill="#edf3e7"/><line x1="80" y1="210" x2="1130" y2="210" stroke="#46685b" stroke-width="4" marker-end="url(#arrow)"/>')
@@ -78,10 +88,10 @@ for x,n,t in [(130,5,'不通过'),(330,6,'下限'),(485,7,'通过'),(700,19,'通
  D.items.append(f'<line x1="{x}" y1="195" x2="{x}" y2="225" stroke="#46685b" stroke-width="3"/>');D.text(x,170,str(n)+'位',28);D.text(x,260,t,23)
 D.text(600,65,'允许范围：6—20位，包含6和20',27);D.text(600,335,'两端取边界及相邻值：5、6、7、19、20、21',24);D.text(600,385,'长度合法只代表格式通过，不代表账号已注册或登录成功。',22);D.save('boundary')
 # 6 remember scenario
-D=Diagram('记住密码业务场景',520)
-row(D,['未登录，无保存凭据','输入正确凭据\n勾选记住密码','登录成功后退出','有效期内重新打开\n填充但不自动登录'],40,width=245)
+D=Diagram('记住密码业务场景',570)
+row(D,['未登录，无保存凭据','输入凭据\n勾选并提交','登录成功后退出','有效期内重新打开\n填充但不自动登录'],40,width=245)
 D.box('fail',60,270,300,110,'登录失败\n不保存本次输入','risk');D.box('cancel',440,270,310,110,'取消勾选\n清保存内容，保留当前输入');D.box('expire',830,270,310,110,'超过7天或清站点数据\n恢复首次打开状态')
-D.edge('n1','fail');D.edge('n3','cancel');D.edge('n3','expire');D.text(600,465,'同一设备和浏览器；计时起点与恰好满7天的规则待确认。',23);D.save('remember')
+D.edge('n1','fail',label='验证失败');D.edge('n3','cancel');D.text(600,425,'超期分支单独准备已保存且已过期的状态，再重新打开登录页。',21);D.text(600,475,'主流程最后主动点击登录或按Enter，再次核对同一会员登录成功。',23);D.text(600,525,'同一设备和浏览器；计时起点与恰好满7天的规则待确认。',23);D.save('remember')
 # 7 login process
 D=Diagram('商城登录处理流程',540)
 row(D,['输入账号与密码','点击登录／按Enter','输入格式校验','账号与密码验证'],35,width=245)
@@ -111,8 +121,8 @@ D.box('daily',40,70,300,215,'12月28日日报\n用户商品6通过\n订单3通�
 D.box('fix',440,105,310,155,'12月29日修复与恢复\n订单4条复测回归通过\n支付2条执行通过');D.edge('daily','fix')
 D.box('final',850,70,310,215,'12月30日项目报告\n用户商品6条回归通过\n订单支付6条结果有效\n合计12条全部通过','good');D.edge('fix','final');D.text(600,380,'最终版本为12月29日修复版，之后代码和配置未变更。',23);D.text(600,430,'当日执行量与累计用例状态分别统计，不重复累计历史结果。',23);D.save('report-transition')
 # 13 case structure
-D=Diagram('从需求到测试用例',430)
-row(D,['需求规则\n账号6—20位','测试场景\n5位账号被拒绝','完整用例\n条件、步骤、预期'],50,width=330)
+D=Diagram('从测试点到完整用例',430)
+row(D,['需求规则\n账号6—20位','测试点\n5位账号被拒绝','完整用例\n条件、步骤、预期'],50,width=330)
 D.box('details',125,260,950,100,'条件：未登录、可核对请求　步骤：输入test1和Test1234并提交\n预期：账号格式错误，停留登录页，不发起账号验证');D.edge('n2','details');D.save('case-structure')
 #14 severity
 D=Diagram('Bug严重等级：按业务影响判断',460)

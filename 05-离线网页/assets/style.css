@@ -176,3 +176,13 @@ html[data-theme=dark] .prose .teaching-warning{color:#ffb4ab}
  .slide .prose>p:last-child{margin-bottom:0}
  .progress-track,.deck-footer{margin-top:9px}
 }
+
+/* Label each scenario chain and keep each step intact when the row wraps. */
+.scenario-chain{margin:18px 0;padding:14px 16px;border:1px solid var(--line);border-left:4px solid var(--green);border-radius:8px;background:var(--wash);break-inside:avoid}
+.chain-title{display:block;margin-bottom:10px;color:var(--green);font-size:.95em}
+.chain-steps{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+.chain-step{padding:5px 9px;border:1px solid var(--line);border-radius:5px;background:var(--paper);color:var(--ink);font-weight:600;white-space:nowrap;font-size:.9em}
+.chain-arrow{color:var(--green);font-weight:700}
+.chain-full{border-left-color:#946020}.chain-full .chain-title,.chain-full .chain-arrow{color:#805019}
+html[data-theme=dark] .chain-full .chain-title,html[data-theme=dark] .chain-full .chain-arrow{color:#edc68e}
+@media print{.scenario-chain{background:white;border-color:#888}.chain-title,.chain-full .chain-title,.chain-arrow,.chain-full .chain-arrow{color:#111}}
